@@ -1,0 +1,39 @@
+#!/bin/sh
+# Pre-commit hook: Remind to update copilot-instructions.md when docs/ changes
+
+# Get the list of staged files
+STAGED_FILES=$(git diff --cached --name-only)
+
+# Check if any docs/ files are staged
+DOCS_CHANGED=$(echo "$STAGED_FILES" | grep -c "^docs/")
+
+# Check if copilot-instructions.md is staged
+COPILOT_CHANGED=$(echo "$STAGED_FILES" | grep -c "\.github/copilot-instructions\.md")
+
+# If docs changed but copilot-instructions didn't, warn
+if [ "$DOCS_CHANGED" -gt 0 ] && [ "$COPILOT_CHANGED" -eq 0 ]; then
+  echo ""
+  echo "⚠️  WARNING: You modified files in docs/ but not .github/copilot-instructions.md"
+  echo ""
+  echo "Remember to update copilot-instructions.md to stay synchronized:"
+  echo ""
+  echo "1. Update the relevant section in .github/copilot-instructions.md"
+  echo "2. Stage it: git add .github/copilot-instructions.md"
+  echo "3. Commit together: git commit -m \"docs: update [feature] in vision and Copilot instructions\""
+  echo ""
+  echo "Skip this check with: git commit --no-verify"
+  echo ""
+  exit 1
+fi
+
+# If copilot-instructions changed but docs didn't, that's also unusual
+if [ "$COPILOT_CHANGED" -gt 0 ] && [ "$DOCS_CHANGED" -eq 0 ]; then
+  echo ""
+  echo "ℹ️  INFO: You updated .github/copilot-instructions.md but not docs/"
+  echo ""
+  echo "Copilot instructions should mirror docs/ - consider if docs need updating too."
+  echo "Skip this check with: git commit --no-verify"
+  echo ""
+fi
+
+exit 0
