@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-
 import type {
   CreateWorkoutRequest,
   CreateWorkoutResponse,
@@ -10,24 +8,28 @@ import type { WorkoutRepository } from '../repositories/workoutRepository.js';
 
 type CreateWorkoutServiceDependencies = {
   workoutRepository: WorkoutRepository;
+  idGenerator: () => string;
+  clock: () => string;
 };
 
 export const createCreateWorkoutService = ({
   workoutRepository,
+  idGenerator,
+  clock,
 }: CreateWorkoutServiceDependencies) => {
   return async (
     userId: string,
     request: CreateWorkoutRequest,
   ): Promise<CreateWorkoutResponse> => {
     const workout: Workout = {
-      workoutId: crypto.randomUUID(),
+      workoutId: idGenerator(),
       userId,
       date: request.date,
       workoutName: request.workoutName,
       exercises: request.exercises,
       notes: request.notes,
       fatigueLevel: request.fatigueLevel,
-      createdAt: new Date().toISOString(),
+      createdAt: clock(),
     };
 
     await workoutRepository.createWorkout(workout);

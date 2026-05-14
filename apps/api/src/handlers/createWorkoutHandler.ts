@@ -4,37 +4,47 @@ import type { CreateWorkoutRequest } from '@fitness-ai/shared';
 
 import { workoutRepository } from '../repositories/workoutRepository.js';
 import { createCreateWorkoutService } from '../services/createWorkoutService.js';
+import { createWorkoutRequestSchema } from '../validators/workoutValidator.js';
 
+import { logger } from '../lib/logger.js';
+import { jsonResponse } from '../lib/http.js';
+import crypto from 'node:crypto';
+import { ZodError } from 'zod';
 
 const createWorkout = createCreateWorkoutService({
-  workoutRepository,
+    workoutRepository,
+    idGenerator: () => crypto.randomUUID(),
+    clock: () => new Date().toISOString(),
 });
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
-  try {
-    const body = JSON.parse(
-      event.body ?? '{}',
-    ) as CreateWorkoutRequest;
+    try {
 
-    const userId = 'demo-user';
+        const parsedBody = JSON.parse(event.body ?? '{}');
+        const body = createWorkoutRequestSchema.parse(parsedBody);
 
-    const result = await createWorkout(
-    userId,
-    body,
-    );
+        const userId = 'demo-user';
 
-    return {
-      statusCode: 201,
-      body: JSON.stringify(result),
-    };
-  } catch (error) {
-    console.error('createWorkoutHandler failed', error);
+        const result = await createWorkout(
+            userId,
+            body,
+        );
 
-    return {
-      statusCode: 500,
-      body: JSON.stringify({
-        message: 'Internal server error',
-      }),
-    };
-  }
+        return jsonResponse(201, result);
+    } catch (error) {
+
+        logger.error('createWorkoutHandler failed', {
+            error,
+        });
+
+        if (error instanceof ZodError) {
+            return jsonResponse(400, {
+                message: 'Invalid request body',
+                issues: error.issues,
+            });
+        }
+        return jsonResponse(500, {
+            message: 'Internal server error',
+        });
+    }
 };

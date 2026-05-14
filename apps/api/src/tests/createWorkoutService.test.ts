@@ -17,7 +17,9 @@ describe('createWorkoutService', () => {
     };
 
     const createWorkout = createCreateWorkoutService({
-        workoutRepository: fakeRepository,
+    workoutRepository: fakeRepository,
+    idGenerator: () => 'workout-123',
+    clock: () => '2026-05-12T12:00:00.000Z',
     });
 
     const result = await createWorkout('demo-user', {
@@ -45,6 +47,8 @@ describe('createWorkoutService', () => {
     expect(result.workout.workoutName).toBe('Leg day');
     expect(result.workout.workoutId).toBeTruthy();
     expect(result.workout.createdAt).toBeTruthy();
+    expect(result.workout.workoutId).toBe('workout-123');
+    expect(result.workout.createdAt).toBe('2026-05-12T12:00:00.000Z');
     expect(result.workout.exercises).toHaveLength(1);
 
     expect(savedWorkouts).toHaveLength(1);
